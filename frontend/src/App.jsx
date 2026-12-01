@@ -750,7 +750,7 @@ function Pan({ data, set, setKarta, attempted }) {
           />
         </div>
       </div>
-      <h3 className="subhead">HUF Bank Statement Address</h3>
+      <h3 className="subhead">HUF Karta Bank Details</h3>
       <p className="field-help">
         Type the HUF address exactly as it is printed on the HUF bank statement.
       </p>
@@ -1115,7 +1115,10 @@ function People({ data, setKarta, setCp, setData, attempted }) {
                 value={c.dob}
                 onChange={(value) => {
                   setCp(c.id, "dob", value);
-                  setCp(c.id, "isMinor", isMinorDob(value)); // under 18 = minor
+                  const minor = isMinorDob(value); // under 18 = minor
+                  // Adult and minor need different signatures, so drop the old upload when it flips.
+                  if (minor !== c.isMinor) setCp(c.id, "signature", null);
+                  setCp(c.id, "isMinor", minor);
                 }}
                 rule={rules.cpDob}
                 attempted={attempted}
@@ -1142,7 +1145,12 @@ function People({ data, setKarta, setCp, setData, attempted }) {
               </Field>
             </div>
             <Upload
-              label={`HUF Seal with Sign - ${c.fullName || `Co-parcener ${idx + 1}`}`}
+              key={c.isMinor ? "karta-sign" : "own-sign"}
+              label={
+                c.isMinor
+                  ? `HUF Karta's Signature on behalf of ${c.fullName || `Co-parcener ${idx + 1}`} (Minor)`
+                  : c.fullName || `Co-parcener ${idx + 1}`
+              }
               required
               value={c.signature}
               onChange={(f) => setCp(c.id, "signature", f)}
@@ -1269,7 +1277,8 @@ function Preview({ data, link, onEdit }) {
               Relationship: c.relationship,
               "Date of Birth": displayDob(c.dob),
               Minor: c.isMinor ? "Yes" : "No",
-              "HUF Seal with Sign": c.signature?.name,
+              [c.isMinor ? "HUF Karta's Signature (for minor)" : "HUF Seal with Sign"]:
+                c.signature?.name,
             }}
           />
         ))}
@@ -1484,7 +1493,11 @@ function validate(step, d) {
         (c.relationship ? "" : "Select the relationship.") ||
         rules.cpName(c.fullName) ||
         rules.cpDob(c.dob) ||
-        (c.signature ? "" : "Upload the HUF seal with sign.");
+        (c.signature
+          ? ""
+          : c.isMinor
+            ? "Upload the HUF Karta's signature on behalf of the minor."
+            : "Upload the HUF seal with sign.");
       if (error) throw Error(`Co-parcener ${i + 1}: ${error}`);
     });
   }
