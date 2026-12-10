@@ -58,6 +58,7 @@ const initial = {
     pep: "NO",
   },
   coparceners: [emptyCoparcener()],
+  sealSignature: null,
   hufDeed: null,
   kartaAadhaarFile: null,
   declarations: { accuracy: false, consent: false, review: false },
@@ -1159,6 +1160,14 @@ function People({ data, setKarta, setCp, setData, attempted }) {
           </div>
         ))}
       </div>
+      <h3 className="subhead">Seal with Signature</h3>
+      <Upload
+        label="HUF Seal with Signature"
+        required
+        value={data.sealSignature}
+        onChange={(f) => setData((d) => ({ ...d, sealSignature: f }))}
+        accept=".png,.jpg,.jpeg"
+      />
     </>
   );
 }
@@ -1282,6 +1291,11 @@ function Preview({ data, link, onEdit }) {
             }}
           />
         ))}
+        <Review
+          title="Seal with Signature"
+          onEdit={onEdit ? () => onEdit(2) : undefined}
+          rows={{ "HUF Seal with Signature": data.sealSignature?.name }}
+        />
       </div>
       {link && (
         <div className="link-box">
@@ -1332,6 +1346,7 @@ function safeForm(d) {
     bankStatement: null,
     hufDeed: null,
     kartaAadhaarFile: null,
+    sealSignature: null,
     coparceners: d.coparceners.map((c) => ({ ...c, signature: null })),
   };
 }
@@ -1500,6 +1515,7 @@ function validate(step, d) {
             : "Upload the HUF seal with sign.");
       if (error) throw Error(`Co-parcener ${i + 1}: ${error}`);
     });
+    if (!d.sealSignature) throw Error("Upload the HUF seal with signature.");
   }
   if (step === 3 && !d.hufDeed)
     throw Error("Upload the HUF deed with its stamp or seal.");
@@ -1512,7 +1528,7 @@ function stageFiles(step, d) {
   const files = [
     [["hufPanFile", d.hufPanFile], ["kartaPanFile", d.kartaPanFile]],
     [["bankStatement", d.bankStatement]],
-    d.coparceners.map((c) => [`signature:${c.id}`, c.signature]),
+    [...d.coparceners.map((c) => [`signature:${c.id}`, c.signature]), ["sealSignature", d.sealSignature]],
     [["hufDeed", d.hufDeed], ["kartaAadhaarFile", d.kartaAadhaarFile]],
   ][step] || [];
   return files.filter(([, file]) => file);
