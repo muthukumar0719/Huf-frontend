@@ -85,6 +85,8 @@ function App() {
   const [data, setData] = useState(initial);
   const [appId, setAppId] = useState(null);
   const [busy, setBusy] = useState(false);
+  // Direct-to-S3 upload progress (percent) while a section is being saved; null otherwise.
+  const [uploadPct, setUploadPct] = useState(null);
   const [notice, setNotice] = useState("");
   const [link, setLink] = useState("");
   const [emailSent, setEmailSent] = useState(false);
@@ -120,6 +122,10 @@ function App() {
           safeForm({ ...data, email: data.email.trim() }),
           stageFiles(step, data),
           appId,
+          {
+            onProgress: ({ loaded, total }) =>
+              setUploadPct(total ? Math.min(100, Math.round((loaded / total) * 100)) : null),
+          },
         );
         setAppId(r.application_id);
         // Bank screen: the server verified the account (penny drop) before saving it.
@@ -132,6 +138,7 @@ function App() {
       setNotice(e.message);
     } finally {
       setBusy(false);
+      setUploadPct(null);
     }
   };
   // The form stays in state on failure, so the RM can fix it and submit again.
@@ -262,7 +269,13 @@ function App() {
           </button>
           {step < 4 ? (
             <button className="btn primary" disabled={busy} onClick={next}>
-              {editSnapshot ? "Save & Return to Preview" : "Continue"}
+              {busy && uploadPct !== null && uploadPct < 100
+                ? `Uploading ${uploadPct}%...`
+                : busy
+                  ? "Saving..."
+                  : editSnapshot
+                    ? "Save & Return to Preview"
+                    : "Continue"}
               <ChevronRight size={18} />
             </button>
           ) : (
