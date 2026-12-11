@@ -611,7 +611,7 @@ function Contact({ data, set, attempted }) {
             className={emailIssue ? "field-error" : "field-help"}
             aria-live="polite"
           >
-            {emailIssue || `Enter the full Gmail address, e.g. name@${GMAIL_DOMAIN}. Only @${GMAIL_DOMAIN} is accepted.`}
+            {emailIssue || "Enter a full email address ending in .com, e.g. name@gmail.com or name@yahoo.com."}
           </small>
         </Field>
        {/* <Field label="MICR">
